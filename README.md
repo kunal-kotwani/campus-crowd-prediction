@@ -2,11 +2,13 @@
 
 **Smart Campus Assistant · Tier 1: ML Fundamentals**
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kunal-kotwani/campus-crowd-prediction/blob/main/notebooks/Campus_Crowd_Prediction.ipynb)
+
 A machine learning project that predicts how crowded a campus gym will be at any date and time, and
 recommends the **best time to go** inside the hours you are free. It is built on **62,184 real people
 counts** recorded every ~10 minutes over 19 months.
 
-![Best Time to Visit app](images/app_screenshot.png)
+![Best time to visit: predicted crowd for a Monday](images/best_time_example.png)
 
 ---
 
@@ -43,7 +45,7 @@ weekends are much calmer, and Friday evenings get quieter after 7 pm.
 ![Heatmap of average crowd by day and hour](images/heatmap_day_hour.png)
 
 **2. Semesters matter a lot.** The start of a semester is the busiest time of year (56 people on
-average from 8 am to 10 pm), compared with 43 during the semester, 26 in breaks and 11 on public holidays.
+average from 8 am to 10 pm), compared with 43 during the semester and 26 in breaks.
 
 **3. The surprise: the gym got ~40% quieter in its second year.** September 2016 averaged 38 people
 against 66 in September 2015. A model that ignores this keeps expecting the busy first year.
@@ -66,20 +68,25 @@ confirms it is only a minor factor.
 
 ![Feature importance](images/feature_importance.png)
 
+**7. The holiday column is unreliable.** `is_holiday` marks only 2 days in the whole dataset
+(2 and 16 Jan 2017). Thanksgiving, Christmas and 4 July are all marked 0, even though the gym was
+almost empty on Christmas and Thanksgiving.
+
 ## How it works
 
-1. **Data checks:** no missing values or duplicates. Date columns verified against each other.
-   Recording gaps found in early 2017. Most daytime zero counts traced to Christmas and Thanksgiving
-   closures (kept as real values).
+1. **Data checks:** no missing values or duplicates, and the date columns are cross-checked against
+   each other. Recording gaps found in early 2017. Most daytime zero counts trace back to Christmas
+   and Thanksgiving closures, so they are kept as real values.
 2. **Exploration:** hourly and weekly patterns, semester effects, the year-on-year drop, and the
    temperature confound.
 3. **Feature engineering:** exact time of day, time on a circle (`sin`/`cos`, so 11 pm sits next to
    midnight), temperature in °C, and a `days_since_start` trend feature. All features are known in
    advance, so the model can plan ahead.
 4. **Modelling:** two baselines and four models compared on a time-based split, plus a
-   with/without test for the trend feature and a four-period robustness check.
-5. **Recommender:** the final model (retrained on all data) predicts every 30-minute slot of a day
-   and picks the quietest one in your free window. A Streamlit web app wraps this.
+   with/without test for the trend feature and a four-period robustness check (backtest).
+5. **Best Time to Visit recommender:** the final model (retrained on all data) predicts every
+   30-minute slot of a day and picks the quietest one in your free window. Example: a September
+   Monday, free from 4 to 10 pm → go at **4 pm** (about 30 people) and avoid 5:30 pm (about 39).
 
 ![Actual vs predicted for an unseen week](images/actual_vs_predicted_week.png)
 
@@ -88,37 +95,29 @@ confirms it is only a minor factor.
 ```
 campus-crowd-prediction/
 ├── notebooks/
-│   └── Campus_Crowd_Prediction.ipynb   # full analysis, step by step (start here)
-├── app/
-│   └── streamlit_app.py                # "Best Time to Visit" web app
-├── src/
-│   ├── crowd.py                        # shared feature and prediction helpers
-│   └── train.py                        # trains and saves the final model
+│   └── Campus_Crowd_Prediction.ipynb   # the full project: data, EDA, models, results, recommender
 ├── data/
 │   └── gym_crowdedness.csv             # dataset (62,184 rows)
-├── models/
-│   └── crowd_model.joblib              # trained model used by the app
 ├── images/                             # charts used in this README
-├── .streamlit/config.toml              # app colours
-└── requirements.txt
+├── requirements.txt                    # Python libraries needed
+└── README.md
 ```
 
 ## How to run
 
+**Option 1: Google Colab (no install).** Click the **Open in Colab** button at the top, then
+**Runtime → Run all**. The notebook downloads the data from this repo automatically.
+
+**Option 2: On your computer.**
+
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/kunal-kotwani/campus-crowd-prediction.git
 cd campus-crowd-prediction
 pip install -r requirements.txt
-
-# 1. Read and run the analysis
 jupyter notebook notebooks/Campus_Crowd_Prediction.ipynb
-
-# 2. (Optional) retrain the model from the command line
-python src/train.py
-
-# 3. Launch the web app
-streamlit run app/streamlit_app.py
 ```
+
+Then choose **Run → Run All Cells**. Results can differ slightly with different library versions.
 
 ## Dataset
 
@@ -132,16 +131,17 @@ consent of the university and the gym. Licence: Open Database Licence (ODbL).
 - One gym in the US, 2015–2017. January to March 2017 has recording gaps.
 - The trend feature assumes crowd levels stay near their most recent value. If they change again,
   the model has to be retrained.
-- Exam weeks, events and festivals are not in the data.
+- Exam weeks, events and festivals are not in the data, and the `is_holiday` flag marks only 2 days.
 
 ## Next steps
 
 - **Bring it to our campus:** use Wi-Fi connection counts or entry-gate data for the library, gym or
   canteens, and add the academic calendar (exam weeks, fests, holidays like Diwali).
-- Add live data (the last hour's count) for short-term forecasts.
-- Use a weather forecast API for the temperature input.
-- Tune hyperparameters with time-series cross-validation and retrain automatically every week.
+- Build a correct holiday column from a holiday calendar, plus known closures.
+- Tune hyperparameters with time-series cross-validation, and try XGBoost or LightGBM.
+- Add live data (the last hour's count) for short-term forecasts, and a weather forecast API.
+- Turn the recommender into a simple web app.
 
 ---
 
-*Built with Python, pandas, scikit-learn, matplotlib, seaborn and Streamlit.*
+*Built with Python, pandas, NumPy, scikit-learn, Matplotlib and Seaborn.*
